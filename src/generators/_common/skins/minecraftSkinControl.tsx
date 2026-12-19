@@ -7,7 +7,7 @@ import {
 } from "@genroot/builder/engine/texture";
 import { makeImageFromUrl } from "@genroot/builder/engine/image";
 import { convertToStandardSkin } from "./minecraftSkinConverter";
-import { fetchSkinImage } from "./minecraftSkin";
+import { MinecraftUserNotFoundError, fetchSkinImage } from "./minecraftSkin";
 import { type MinecraftSkinOption } from "./options";
 import {
   type MinecraftModelType,
@@ -23,6 +23,7 @@ import { ArrowPathIconWithSpin } from "@genroot/builder/ui/icon";
 type FetchState =
   | { kind: "Idle" }
   | { kind: "Fetching" }
+  | { kind: "UserNotFound" }
   | { kind: "Error" }
   | { kind: "Success" };
 
@@ -55,10 +56,14 @@ function MinecraftSkinFetchInput({
 
     try {
       // Fetch remote skin, then hand it to the parent for conversion/storage.
-      const image = await fetchSkinImage(value);
+      const image = await fetchSkinImage(username);
       await onImage(image);
       setFetchState({ kind: "Success" });
     } catch (error) {
+      if (error instanceof MinecraftUserNotFoundError) {
+        setFetchState({ kind: "UserNotFound" });
+        return;
+      }
       console.error(error);
       setFetchState({ kind: "Error" });
     }
@@ -101,12 +106,19 @@ function MinecraftSkinFetchInput({
           Fetch skin
         </Button>
       </div>
-      {/* Localized fetch error specific to username lookup failures. */}
+      {/* An unknown username is fixable by the user; other failures are not. */}
+      {fetchState.kind === "UserNotFound" ? (
+        <div className="text-red-500">
+          No Minecraft player was found with that username.
+          <br />
+          Check the username and try again.
+        </div>
+      ) : null}
       {fetchState.kind === "Error" ? (
         <div className="text-red-500">
           There was a problem fetching the skin.
           <br />
-          Check the username and try again.
+          Try again later, or upload a skin file instead.
         </div>
       ) : null}
     </div>

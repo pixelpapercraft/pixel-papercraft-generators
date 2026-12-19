@@ -13,6 +13,8 @@ const transparent: Rgba = { r: 0, g: 0, b: 0, a: 0 };
 
 const skinFixturePath = "src/generators/_common/fixtures/testSheet.png";
 
+const playerApiUrl = "https://playerdb.co/api/player/minecraft";
+
 const skinPage = (page: Page) =>
   page.getByTestId("generator-page-image").nth(0);
 
@@ -24,17 +26,19 @@ const skinPicker = (page: Page) =>
 test("the skin control fetches and converts a routed username skin", async ({
   page,
 }) => {
-  const skinData = fs.readFileSync(skinFixturePath).toString("base64");
+  const textureUrl = "https://textures.minecraft.net/texture/fixture";
   let usernameRequestWasMade = false;
-  await page.route(
-    "https://api.ashcon.app/mojang/v2/user/FixtureUser",
-    (route) => {
-      usernameRequestWasMade = true;
-      return route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({ textures: { skin: { data: skinData } } }),
-      });
-    }
+  await page.route(`${playerApiUrl}/FixtureUser`, (route) => {
+    usernameRequestWasMade = true;
+    return route.fulfill({
+      json: { data: { player: { skin_texture: textureUrl } } },
+    });
+  });
+  await page.route(textureUrl, (route) =>
+    route.fulfill({
+      contentType: "image/png",
+      body: fs.readFileSync(skinFixturePath),
+    })
   );
   await page.goto("/generator/test-api-skin-control");
 
@@ -53,4 +57,40 @@ test("the skin control fetches and converts a routed username skin", async ({
   await expect
     .poll(async () => readPixel(skinPage(page), 24, 24))
     .not.toEqual(transparent);
+});
+
+test("the skin control says when no player has the username", async ({
+  page,
+}) => {
+  await page.route(`${playerApiUrl}/UnknownUser`, (route) =>
+    route.fulfill({
+      status: 400,
+      json: { code: "minecraft.invalid_username" },
+    })
+  );
+  await page.goto("/generator/test-api-skin-control");
+
+  await page.getByPlaceholder("Enter username").fill("UnknownUser");
+  await page.getByRole("button", { name: "Fetch skin" }).click();
+
+  await expect(
+    page.getByText("No Minecraft player was found with that username.")
+  ).toBeVisible();
+});
+
+test("the skin control does not blame the username when the lookup service fails", async ({
+  page,
+}) => {
+  await page.route(`${playerApiUrl}/FixtureUser`, (route) =>
+    route.fulfill({ status: 429, json: { error: "Too Many Requests" } })
+  );
+  await page.goto("/generator/test-api-skin-control");
+
+  await page.getByPlaceholder("Enter username").fill("FixtureUser");
+  await page.getByRole("button", { name: "Fetch skin" }).click();
+
+  await expect(
+    page.getByText("There was a problem fetching the skin.")
+  ).toBeVisible();
+  await expect(page.getByText("No Minecraft player was found")).toHaveCount(0);
 });
