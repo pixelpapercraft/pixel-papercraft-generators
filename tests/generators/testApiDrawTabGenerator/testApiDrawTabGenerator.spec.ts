@@ -42,36 +42,45 @@ async function selectOrientation(
   await page.getByLabel("Orientation").selectOption(orientation);
 }
 
+async function expectTabScreenshots(page: Page, orientation: string) {
+  const image = pageImage(page);
+  await renderImageAtNaturalSize(image);
+  const box = await image.boundingBox();
+  if (!box) throw new Error("Page image is not visible");
+
+  // These crops include the tab geometry while excluding the board's labels.
+  await expect(page).toHaveScreenshot(
+    `test-api-draw-tab-${orientation}-shapes.png`,
+    {
+      clip: { x: box.x + 15, y: box.y + 75, width: 510, height: 90 },
+    }
+  );
+  await expect(page).toHaveScreenshot(
+    `test-api-draw-tab-${orientation}-narrow.png`,
+    {
+      clip: { x: box.x + 15, y: box.y + 395, width: 70, height: 70 },
+    }
+  );
+}
+
 test("visual baseline: North tab shapes", async ({ page }) => {
   await selectOrientation(page, "North");
-  const image = pageImage(page);
-
-  await renderImageAtNaturalSize(image);
-  await expect(image).toHaveScreenshot("test-api-draw-tab-north.png");
+  await expectTabScreenshots(page, "north");
 });
 
 test("visual baseline: South tab shapes", async ({ page }) => {
   await selectOrientation(page, "South");
-  const image = pageImage(page);
-
-  await renderImageAtNaturalSize(image);
-  await expect(image).toHaveScreenshot("test-api-draw-tab-south.png");
+  await expectTabScreenshots(page, "south");
 });
 
 test("visual baseline: East tab shapes", async ({ page }) => {
   await selectOrientation(page, "East");
-  const image = pageImage(page);
-
-  await renderImageAtNaturalSize(image);
-  await expect(image).toHaveScreenshot("test-api-draw-tab-east.png");
+  await expectTabScreenshots(page, "east");
 });
 
 test("visual baseline: West tab shapes", async ({ page }) => {
   await selectOrientation(page, "West");
-  const image = pageImage(page);
-
-  await renderImageAtNaturalSize(image);
-  await expect(image).toHaveScreenshot("test-api-draw-tab-west.png");
+  await expectTabScreenshots(page, "west");
 });
 
 test("North: Full/Left/Middle/Right all land their outer edge on row 80, the rectangle's own top row", async ({

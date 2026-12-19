@@ -180,9 +180,11 @@ test("minecraft block generator shows the selected tint in the preview", async (
     .selectOption({ label: "Plains / Beach / Dripstone / Deep Dark" });
 
   const preview = page.getByTestId("texture-picker-preview");
-  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("lever");
 
-  await expect(preview).toHaveScreenshot("minecraft-block-tinted-preview.png");
+  await expect(
+    page.getByTestId("texture-picker-preview-image")
+  ).toHaveScreenshot("minecraft-block-tinted-preview.png");
 });
 
 test("minecraft block generator applies rotation and flips only once in the preview", async ({
@@ -213,11 +215,11 @@ test("minecraft block generator captures the rotated and flipped preview as a sc
   await page.getByLabel("Flip texture horizontal").click();
 
   const preview = page.getByTestId("texture-picker-preview");
-  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("lever");
 
-  await expect(preview).toHaveScreenshot(
-    "minecraft-block-rotated-flipped-preview.png"
-  );
+  await expect(
+    page.getByTestId("texture-picker-preview-image")
+  ).toHaveScreenshot("minecraft-block-rotated-flipped-preview.png");
 });
 
 test("minecraft block generator shows the before and after tinting on the page", async ({
