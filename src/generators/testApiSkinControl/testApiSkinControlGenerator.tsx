@@ -30,7 +30,7 @@ Coverage board for the shared \`_common\` Minecraft skin control
 (\`MinecraftSkinControl\`).
 
 It exists for the username fetch/conversion path — entering a username, fetching
-the skin from the Mojang lookup service, and converting it into the standard
+the skin with the PlayerDB lookup service, and converting it into the standard
 sheet format. That path is reachable from no other test: skin *upload* and
 *preset* selection are already covered by the individual generator specs, but
 nothing else drives the fetch input.
